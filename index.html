@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مناقشة المشاريع النهائية — نظام حجز المواعيد</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">▦</div>
+        <div>
+          <h1>مناقشة المشاريع النهائية</h1>
+          <p>احجز موعد مناقشة مشروعك مع محاضر المساق.</p>
+        </div>
+      </div>
+      <span class="course-badge">MIS — جامعة الأقصى</span>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <nav class="stepper" aria-label="مراحل الحجز">
+      <button type="button" class="step-item is-active" data-step="1">
+        <span class="step-num">1</span>
+        <span class="step-label">المساق</span>
+      </button>
+      <button type="button" class="step-item" data-step="2" disabled>
+        <span class="step-num">2</span>
+        <span class="step-label">المحاضر</span>
+      </button>
+      <button type="button" class="step-item" data-step="3" disabled>
+        <span class="step-num">3</span>
+        <span class="step-label">اليوم</span>
+      </button>
+      <button type="button" class="step-item" data-step="4" disabled>
+        <span class="step-num">4</span>
+        <span class="step-label">الموعد</span>
+      </button>
+    </nav>
+
+    <div id="globalAlert" class="alert" role="alert" hidden></div>
+
+    <!-- المرحلة 1: اختيار المساق -->
+    <section id="step-1" class="card stage-panel is-active" aria-labelledby="step1Title">
+      <div class="stage-header">
+        <h2 id="step1Title">اختر المساق</h2>
+        <p>المساقات المتاحة لمناقشة المشاريع النهائية.</p>
+      </div>
+      <div id="coursesGrid" class="cards-grid"></div>
+    </section>
+
+    <!-- المرحلة 2: اختيار المحاضر -->
+    <section id="step-2" class="card stage-panel" aria-labelledby="step2Title" hidden>
+      <div class="stage-header">
+        <h2 id="step2Title">اختر المحاضر</h2>
+        <p id="selectedCourseInfo" class="context-line"></p>
+      </div>
+      <div id="lecturersGrid" class="cards-grid"></div>
+      <div class="stage-footer">
+        <button type="button" class="link-btn" data-back="1">العودة إلى المساقات</button>
+      </div>
+    </section>
+
+    <!-- المرحلة 3: اختيار اليوم -->
+    <section id="step-3" class="card stage-panel" aria-labelledby="step3Title" hidden>
+      <div class="stage-header">
+        <h2 id="step3Title">اختر يوم المناقشة</h2>
+        <p id="selectedLecturerInfo" class="context-line"></p>
+      </div>
+      <div id="daysGrid" class="days-grid"></div>
+      <div class="stage-footer">
+        <button type="button" class="link-btn" data-back="2">العودة إلى المحاضرين</button>
+      </div>
+    </section>
+
+    <!-- المرحلة 4: اختيار الفترة ونموذج الطالب -->
+    <section id="step-4" class="card stage-panel" aria-labelledby="step4Title" hidden>
+      <div class="stage-header">
+        <h2 id="step4Title">اختر موعد المناقشة</h2>
+        <p id="selectedSlotContext" class="context-line"></p>
+      </div>
+
+      <div class="booking-layout">
+        <div class="slots-panel">
+          <div class="slots-topbar">
+            <h3>الفترات الزمنية</h3>
+            <span id="slotDurationLabel" class="muted-note"></span>
+          </div>
+          <div id="slotsBoard" class="slots-board" aria-live="polite"></div>
+
+          <div class="legend" aria-label="دليل ألوان الفترات">
+            <span><i class="dot dot-available"></i> متاح</span>
+            <span><i class="dot dot-selected"></i> مختار</span>
+            <span><i class="dot dot-booked"></i> محجوز</span>
+            <span><i class="dot dot-break"></i> استراحة</span>
+          </div>
+
+          <div class="stage-footer">
+            <button type="button" class="link-btn" data-back="3">العودة إلى الأيام</button>
+          </div>
+        </div>
+
+        <aside class="form-panel" aria-label="نموذج بيانات الطالب">
+          <div id="emptySlotState" class="empty-slot-box">
+            <div class="clock-icon" aria-hidden="true">◷</div>
+            <h3>اختر فترة متاحة</h3>
+            <p>سيظهر نموذج تسجيل بيانات الطالب هنا.</p>
+          </div>
+
+          <form id="bookingForm" class="booking-form" novalidate hidden>
+            <h3>بيانات الطالب</h3>
+
+            <div class="summary-box">
+              <span>الموعد المختار</span>
+              <strong id="chosenSlotText">—</strong>
+            </div>
+
+            <div class="form-group">
+              <label for="studentName">الاسم الكامل <span class="req">*</span></label>
+              <input
+                type="text"
+                id="studentName"
+                name="studentName"
+                required
+                minlength="3"
+                maxlength="100"
+                pattern="^[\u0600-\u06FFA-Za-z\s]+$"
+                placeholder="أحمد محمد علي"
+              />
+              <small class="field-error" id="studentNameError" aria-live="polite"></small>
+            </div>
+
+            <div class="form-group">
+              <label for="studentId">الرقم الجامعي <span class="req">*</span></label>
+              <input
+                type="text"
+                id="studentId"
+                name="studentId"
+                inputmode="numeric"
+                required
+                minlength="8"
+                maxlength="8"
+                pattern="^\d{8}$"
+                placeholder="20260001"
+              />
+              <small class="field-error" id="studentIdError" aria-live="polite"></small>
+            </div>
+
+            <div class="form-group">
+              <label for="studentEmail">البريد الإلكتروني <span class="req">*</span></label>
+              <input
+                type="email"
+                id="studentEmail"
+                name="studentEmail"
+                required
+                maxlength="100"
+                placeholder="student@example.com"
+              />
+              <small class="field-error" id="studentEmailError" aria-live="polite"></small>
+            </div>
+
+            <div class="form-group">
+              <label for="projectTitle">عنوان المشروع <span class="req">*</span></label>
+              <input
+                type="text"
+                id="projectTitle"
+                name="projectTitle"
+                required
+                minlength="5"
+                maxlength="100"
+                placeholder="نظام إدارة المكتبة"
+              />
+              <small class="field-error" id="projectTitleError" aria-live="polite"></small>
+            </div>
+
+            <button type="submit" class="primary-btn full-width">تأكيد الحجز</button>
+          </form>
+
+          <div id="confirmationCard" class="confirmation-card" hidden></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- سجل الحجوزات المحفوظة محلياً -->
+    <section class="card bookings-section" aria-labelledby="bookingsTitle">
+      <div class="bookings-header">
+        <div>
+          <h2 id="bookingsTitle">الحجوزات المؤكدة في هذا المتصفح</h2>
+          <p class="muted-note">تُحفظ تلقائياً في localStorage وتبقى بعد إعادة التحميل.</p>
+        </div>
+        <button type="button" id="clearBookingsBtn" class="danger-outline-btn">مسح الحجوزات</button>
+      </div>
+      <div id="bookingsList" class="bookings-list"></div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <div class="container">
+      تطبيق تعليمي، البيانات محفوظة محلياً في هذا المتصفح فقط.
+    </div>
+  </footer>
+
+  <script src="js/config.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/slots.js"></script>
+  <script src="js/validation.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
